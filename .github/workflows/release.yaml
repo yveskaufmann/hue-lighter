@@ -208,6 +208,16 @@ jobs:
             echo "No previous release, starting a new changelog"
           fi
 
+      - name: Push back changelog and flatpak manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add changelog/CHANGELOG.md build/flatpak/io.github.yveskaufmann.HueLighter.yml
+          git commit -m "Update changelog and flatpak manifest for version ${EXPECTED_VERSION}" || echo "No changes to commit"
+          git push origin HEAD
+
       # Creates the tag, release notes, CHANGELOG.md and the GitHub release with
       # dist/* and CHANGELOG.md attached.
       - name: Create release
