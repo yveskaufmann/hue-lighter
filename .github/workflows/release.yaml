@@ -49,6 +49,10 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Install dependencies
+        run: |
+          npm ci
+
       - name: Determine next version
         id: version
         env:
@@ -61,6 +65,21 @@ jobs:
           else
             echo "No releasable commits, nothing to release." >> "${GITHUB_STEP_SUMMARY}"
           fi
+
+      - name: Update metainfo.xml with release information
+        if: needs.version.outputs.version != ''
+        run: |
+          META_FILE="build/flatpak/io.github.yveskaufmann.HueLighter.metainfo.xml"
+          yq -p xml -o xml '.component.releases.release=[load_xml("release.xml").release] + .component.releases.release' "$META_FILE" > "$META_FILE.tmp"
+          mv "$META_FILE.tmp" "$META_FILE"
+
+      - name: Upload metainfo.xml
+        if: needs.version.outputs.version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: metainfo-xml
+          path: build/flatpak/io.github.yveskaufmann.HueLighter.metainfo.xml
+          if-no-files-found: error
 
   build-macos:
     name: Build macOS
@@ -170,12 +189,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Download binaries
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dist-*
           path: dist
           merge-multiple: true
+
+      - name: Download metainfo.xml
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: metainfo-xml
+          path: build/flatpak/io.github.yveskaufmann.HueLighter.metainfo.xml
 
       - name: Create checksums
         working-directory: dist
@@ -188,43 +221,19 @@ jobs:
         with:
           subject-path: dist/*
 
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      # CHANGELOG.md is not committed to main (protected by a ruleset), it is
-      # attached to every release instead. The previous one is the base the
-      # notes of the new release are prepended to.
-      - name: Download previous changelog
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p changelog
-          if gh release view >/dev/null 2>&1; then
-            gh release download --pattern CHANGELOG.md --dir changelog \
-              || echo "::warning::Latest release has no CHANGELOG.md, starting a new one"
-          else
-            echo "No previous release, starting a new changelog"
-          fi
-
-      - name: Push back changelog and flatpak manifest
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add changelog/CHANGELOG.md build/flatpak/io.github.yveskaufmann.HueLighter.yml
-          git commit -m "Update changelog and flatpak manifest for version ${EXPECTED_VERSION}" || echo "No changes to commit"
-          git push origin HEAD
-
-      # Creates the tag, release notes, CHANGELOG.md and the GitHub release with
-      # dist/* and CHANGELOG.md attached.
       - name: Create release
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EXPECTED_VERSION: ${{ needs.version.outputs.version }}
-        run: npx --yes $(printf -- '-p %s ' ${SEMANTIC_RELEASE_PACKAGES}) semantic-release
+        run: npx --yes semantic-release
+
+      - name: Commit release notes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "build/flatpak/io.github.yveskaufmann.HueLighter.metainfo.xml"
+          git commit -m "chore(release): update release notes" || echo "No changes to commit"
+          git push || echo "No changes to push"
 
   tap:
     name: Release to Homebrew tap
