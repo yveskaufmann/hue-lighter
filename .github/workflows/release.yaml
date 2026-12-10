@@ -325,4 +325,4 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           gh workflow run publish-flatpak-bundle.yml -R yveskaufmann/flatpak-repo \
-            -f repo="yveskaufmann/hue-lighter" -f version="${VERSION}"
+            -f repo="hue-lighter" -f version="v${VERSION}"
