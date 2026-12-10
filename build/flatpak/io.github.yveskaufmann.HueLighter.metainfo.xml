@@ -34,6 +34,20 @@
   </screenshots>
   <content_rating type="oars-1.1"></content_rating>
   <releases>
+    <release version="1.2.0" date="2026-12-10" type="stable">
+      <description>
+        <p>Features:</p>
+        <p>Bug Fixes:</p>
+        <ul>
+          <li>feat(release): bump to 1.2.0 after burned v1.1.2 tag</li>
+        </ul>
+        <ul>
+          <li>fix(release): missing git identity during Update cask</li>
+          <li>fix(release): enhance GitHub App token generation and usage in release workflow</li>
+          <li>fix: flatpak release pipeline due to missing app-id and secret</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-07" type="stable">
       <description>
         <p>Bug Fixes:</p>
