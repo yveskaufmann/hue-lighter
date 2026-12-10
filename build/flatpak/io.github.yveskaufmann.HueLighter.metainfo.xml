@@ -34,6 +34,15 @@
   </screenshots>
   <content_rating type="oars-1.1"></content_rating>
   <releases>
+    <release version="1.2.1" date="2026-12-10" type="stable">
+      <description>
+        <p>Bug Fixes:</p>
+        <ul>
+          <li>fix(release): add missing repositories parameter for GitHub App in release workflow</li>
+          <li>fix(release): update Flatpak release workflow to use correct repository name</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-10" type="stable">
       <description>
         <p>Features:</p>
