@@ -6,8 +6,8 @@ import (
 )
 
 var (
-	version = "dev"
-	commit  = "none"
+	version   = "dev"
+	commit    = "none"
 	buildDate = "unknown"
 )
 
@@ -26,9 +26,9 @@ func BuildDate() string {
 func Format() string {
 
 	lines := []string{
-		fmt.Sprintf("%-11s%s", "Version:",  version),
-		fmt.Sprintf("%-11s%s", "Commit:",  commit),
-		fmt.Sprintf("%-11s%s", "BuildDate:",  buildDate),
+		fmt.Sprintf("%-11s%s", "Version:", version),
+		fmt.Sprintf("%-11s%s", "Commit:", commit),
+		fmt.Sprintf("%-11s%s", "BuildDate:", buildDate),
 	}
 
 	return strings.Join(lines, "\n")
