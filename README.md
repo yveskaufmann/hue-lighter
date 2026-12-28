@@ -113,7 +113,7 @@ Pass `--no-tray` to run without tray icon, e.g. headless or in Docker.
 
 The lights turn off when the app quits, including on logout and shutdown (`SIGTERM`, `SIGINT`, `SIGHUP`).
 
-> [!WARNING]
+> [!NOTE]
 > `flatpak kill` terminates the app immediately, without turning the lights off. Use `kill -TERM $(pgrep -x hue-lighter)` instead.
 
 ## Development
