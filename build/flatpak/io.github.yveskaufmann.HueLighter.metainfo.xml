@@ -34,6 +34,18 @@
   </screenshots>
   <content_rating type="oars-1.1"></content_rating>
   <releases>
+    <release version="1.2.2" date="2026-12-28" type="stable">
+      <description>
+        <p>Bug Fixes:</p>
+        <ul>
+          <li>fix: quit triggered not the shutdown of the lights
+  
+  The issue was trigged by race condition that terminated the stop routine in the middle. Which is solved with newly introduced guards.
+  
+  Additionally some refactorings and logging work was done.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.1" date="2026-12-10" type="stable">
       <description>
         <p>Bug Fixes:</p>
