@@ -115,7 +115,6 @@ func (a *App) Stop() error {
 	return nil
 }
 
-
 func (a *App) startSysTray() error {
 	if a.tray != nil {
 		if err := a.tray.Run(); err != nil {
@@ -183,4 +182,3 @@ func (a *App) applySettings(cfg *config.Config) error {
 	a.logger.Info("Settings saved and applied")
 	return nil
 }
-
