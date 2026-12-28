@@ -86,9 +86,9 @@ func (t *Tray) Run() error {
 // Stop removes the tray icon and unblocks Run.
 func (t *Tray) Stop() {
 	t.logger.Info("Stopping tray icon")
-	close(t.stopChn)
 	if t.tray != nil {
 		t.tray.Remove()
+		t.tray = nil
 	}
 }
 

@@ -40,16 +40,17 @@ func (a *App) Logger() *log.Entry {
 // turned off before Run returns.
 func (a *App) Run() error {
 
-	err := a.registerService.RegisterDevice(a.client.DeviceName())
-	if err != nil {
-		return fmt.Errorf("failed to register device: %w", err)
-	}
-	a.logger.Infof("Device registered successfully")
-
 	signalChan := make(chan os.Signal, 1)
 	signal.Notify(signalChan, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	defer signal.Stop(signalChan)
 
+	// When not already done registers the current device against the phillips hue bridge.
+	if err := a.registerService.RegisterDevice(a.client.DeviceName()); err != nil {
+		return fmt.Errorf("failed to register device: %w", err)
+	}
+	a.logger.Infof("Device registered successfully")
+
+	// Start the light service as go routine to have main thread for the ui/tray icon
 	if err := a.lightService.Start(); err != nil {
 		return fmt.Errorf("failed to start light automation service")
 	}
@@ -67,16 +68,53 @@ func (a *App) Run() error {
 		close(autostartDone)
 	}
 
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		a.handleCommandsUntilStopped(signalChan)
 		// Stop waiting for the Background portal and close its D-Bus connection.
 		cancelAutostart()
 		<-autostartDone
+		a.logger.Debug("Triggered stop via Run go event/command handler")
 		a.Stop()
+
 	}()
 
-	return a.startSysTray()
+	if err := a.startSysTray(); err != nil {
+		return err
+	}
+	<-stopped
+	return nil
 }
+
+// Stop stops all services and turns off the configured lights.
+func (a *App) Stop() error {
+	a.logger.Info("Stopping application")
+
+	if a.settings != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		if err := a.settings.Stop(ctx); err != nil {
+			a.logger.WithError(err).Warn("Failed to stop settings page server")
+		}
+		cancel()
+	}
+
+	if err := a.lightService.StopAndTurnOffLights(); err != nil {
+		return fmt.Errorf("failed to turn off lights: %w", err)
+	}
+	a.logger.Info("Terminated lights and stopped light service")
+
+	if a.tray != nil {
+		a.tray.Stop()
+	}
+
+	if a.stopChn != nil {
+		close(a.stopChn)
+	}
+
+	return nil
+}
+
 
 func (a *App) startSysTray() error {
 	if a.tray != nil {
@@ -85,8 +123,8 @@ func (a *App) startSysTray() error {
 		}
 	} else {
 		a.logger.Info("Running without tray icon awaiting stop signal")
-		<-a.stopChn
 	}
+	<-a.stopChn
 	return nil
 }
 
@@ -146,29 +184,3 @@ func (a *App) applySettings(cfg *config.Config) error {
 	return nil
 }
 
-// Stop stops all services and turns off the configured lights.
-func (a *App) Stop() error {
-	a.logger.Info("Stopping application")
-
-	if a.tray != nil {
-		a.tray.Stop()
-	}
-
-	if a.settings != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		if err := a.settings.Stop(ctx); err != nil {
-			a.logger.WithError(err).Warn("Failed to stop settings page server")
-		}
-		cancel()
-	}
-
-	if err := a.lightService.StopAndTurnOffLights(); err != nil {
-		return fmt.Errorf("failed to turn off lights: %w", err)
-	}
-
-	if a.stopChn != nil {
-		close(a.stopChn)
-	}
-
-	return nil
-}

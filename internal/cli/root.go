@@ -51,9 +51,10 @@ func (o *RootOptions) Run() error {
 	appInstance.Logger().Info("Starting hue-lighter application with PID=", os.Getpid())
 
 	if err := appInstance.Run(); err != nil {
-		return fmt.Errorf("unhandled error: %w", err)
+		return fmt.Errorf("hue-lighter stopped abnormally with error: %w", err)
 	}
 
+	appInstance.Logger().Info("hue-lighter stopped normally")
 	return nil
 }
 
