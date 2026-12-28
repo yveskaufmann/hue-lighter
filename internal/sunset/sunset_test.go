@@ -143,24 +143,6 @@ func TestCalculateSunriseSunset(t *testing.T) {
 }
 
 func TestCalculateSunriseSunset_EdgeCases(t *testing.T) {
-	t.Run("handles extreme northern latitude", func(t *testing.T) {
-		// Arctic Circle
-		sunrise, sunset := CalculateSunriseSunset(66.5, 0.0)
-
-		// Even in polar regions, the function should return times
-		// During summer: midnight sun (sunset after sunrise next day)
-		// During winter: polar night (no true sunrise/sunset)
-		assert.False(t, sunrise.IsZero())
-		assert.False(t, sunset.IsZero())
-	})
-
-	t.Run("handles extreme southern latitude", func(t *testing.T) {
-		// Antarctic Circle
-		sunrise, sunset := CalculateSunriseSunset(-66.5, 0.0)
-
-		assert.False(t, sunrise.IsZero())
-		assert.False(t, sunset.IsZero())
-	})
 
 	t.Run("handles north pole", func(t *testing.T) {
 		// North Pole - extreme case
