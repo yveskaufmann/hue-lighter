@@ -56,11 +56,11 @@ install:
 # vendor/ is removed afterwards, otherwise regular Go builds would use it as well.
 .PHONY: flatpak
 flatpak: embed-ca-bundle
-	bash scripts/package-flatpak.sh --version "$(VERSION)"
+	bash scripts/package-flatpak.sh --version "$(VERSION)" --install
 
 .PHONY: flatpak-run
 flatpak-run:
-	flatpak run ${FLATPAK_ID}
+	flatpak run --user ${FLATPAK_ID}
 
 .PHONY: uninstall
 uninstall:

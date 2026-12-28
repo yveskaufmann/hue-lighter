@@ -32,6 +32,9 @@ ARCHES_TO_BUILD=("x86_64")
 # Remember if architectures were specified explicitly
 ARCHES_SPECIFIED=false
 
+#  Whether to install the flatpak bundle after building
+INSTALL=false
+
 ##
 # Parses the command-line arguments for the package script
 #
@@ -43,6 +46,8 @@ parse_args() {
       -h|--help) usage; exit 0 ;;
       -v|--version)
         VERSION="$2"; shift 2 ;;
+      -i|--install)
+        INSTALL=true; shift ;;
       -c|--commit)
         COMMIT_HASH="$2"; shift 2 ;;
       -a|--arch)
@@ -77,6 +82,7 @@ usage() {
   echo "  -v, --version <version> Specify the version to use for the build"
   echo "  -c, --commit <commit> Specify the commit hash to embed into the binary"
   echo "  -a, --arch <arch> Specify the architecture to build for can be specified multiple times (default: x86_64)"
+  echo "  -i, --install Install the flatpak bundle after building"
   echo ""
 }
 
@@ -88,6 +94,9 @@ build_flatpak_bundle() {
   for ARCH in "${ARCHES_TO_BUILD[@]}"; do
     local build_args=()
     build_args+=("--user")
+    if [[ "${INSTALL}" == "true" ]]; then
+      build_args+=("--install")
+    fi
     build_args+=("--install-deps-from=flathub")
     build_args+=("--arch=$ARCH")
     build_args+=("--force-clean")
