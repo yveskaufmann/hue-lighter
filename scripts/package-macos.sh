@@ -66,47 +66,70 @@ usage() {
 build_universal_binary() {
   local ZIP="dist/hue-lighter_${VERSION}_macos_universal.zip"
   # CFBundleVersion must be numeric (e.g. 1.2.0); use 0.0.0 for untagged dev builds.
-  local BUNDLE_VERSION="$(printf '%s' "${VERSION}" | grep -Eo '^[0-9]+\.[0-9]+(\.[0-9]+)?' || echo 0.0.0)"
+  local BUNDLE_VERSION
+  BUNDLE_VERSION="$(printf '%s' "${VERSION}" | grep -Eo '^[0-9]+\.[0-9]+(\.[0-9]+)?' || echo 0.0.0)"
 
   rm -rf "${OUT_DIR}" "${ZIP}"
   mkdir -p "${APP}/Contents/MacOS" "${APP}/Contents/Resources" dist
 
-  # Build the universal binary for each architecture (arm64 and amd64)
+  # Cross-compile both architectures
   for arch in arm64 amd64; do
-      bash scripts/build.sh --os darwin --arch "${arch}" -a --version "${VERSION}"
+    bash scripts/build.sh --os darwin --arch "${arch}" -a --version "${VERSION}"
   done
-  echo "Built universal binary for ${APP_NAME} ${VERSION}"
+  echo "Built binaries for ${APP_NAME} ${VERSION}"
 
-  lipo -create -output "${APP}/Contents/MacOS/${EXECUTABLE}" \
-      "${OUT_DIR}/${EXECUTABLE}-arm64" "${OUT_DIR}/${EXECUTABLE}-amd64"
-  rm "${OUT_DIR}/${EXECUTABLE}-arm64" "${OUT_DIR}/${EXECUTABLE}-amd64"
-
+  # Bundle metadata & static assets (runs identically on macOS and Linux)
   sed "s/@VERSION@/${BUNDLE_VERSION}/g" build/macos/Info.plist > "${APP}/Contents/Info.plist"
-  plutil -lint "${APP}/Contents/Info.plist" >/dev/null
   cp build/macos/AppIcon.icns "${APP}/Contents/Resources/AppIcon.icns"
   printf 'APPL????' > "${APP}/Contents/PkgInfo"
 
-  # Ad-hoc signature (no Apple Developer ID): required to run on Apple Silicon and
-  # seals the bundle, Gatekeeper still treats the app as unidentified developer.
-  xattr -cr "${APP}"
-  codesign --force --sign - --timestamp=none "${APP}"
-  codesign --verify --strict "${APP}"
+  # OS-specific packaging, signing, and zipping to create the final distributable bundle.
+  # Enable OS-specific packaging based on the host OS
+  case "$(uname -s)" in
+    Darwin)
+      if [ "$(uname -s)" != "Darwin" ]; then
+        echo "ERROR: macOS packaging requires macOS (lipo, codesign, ditto)." >&2
+        exit 1
+      fi
 
-  # No extended attributes / AppleDouble files (__MACOSX), the signature lives in the bundle.
-  ditto -c -k --norsrc --noextattr --keepParent "${APP}" "${ZIP}"
+      lipo -create -output "${APP}/Contents/MacOS/${EXECUTABLE}" \
+        "${OUT_DIR}/${EXECUTABLE}-arm64" "${OUT_DIR}/${EXECUTABLE}-amd64"
+      rm "${OUT_DIR}/${EXECUTABLE}-arm64" "${OUT_DIR}/${EXECUTABLE}-amd64"
+
+      plutil -lint "${APP}/Contents/Info.plist" >/dev/null
+
+      xattr -cr "${APP}"
+      codesign --force --sign - --timestamp=none "${APP}"
+      codesign --verify --strict "${APP}"
+
+      ditto -c -k --norsrc --noextattr --keepParent "${APP}" "${ZIP}"
+      ;;
+
+    Linux)
+      llvm-lipo -create -output "${APP}/Contents/MacOS/${EXECUTABLE}" \
+        "${OUT_DIR}/${EXECUTABLE}-arm64" "${OUT_DIR}/${EXECUTABLE}-amd64"
+      rm "${OUT_DIR}/${EXECUTABLE}-arm64" "${OUT_DIR}/${EXECUTABLE}-amd64"
+
+      xmllint --noout "${APP}/Contents/Info.plist"
+
+      rcodesign sign "${APP}"
+
+      (cd "$(dirname "${APP}")" && zip -r -y "${OLDPWD}/${ZIP}" "$(basename "${APP}")")
+      ;;
+
+    *)
+      echo "Error: Unsupported build OS $(uname -s)" >&2
+      return 1
+      ;;
+  esac
 
   echo "Created ${APP}"
   echo "Created ${ZIP}"
 }
 
-if [ "$(uname -s)" != "Darwin" ]; then
-    echo "ERROR: macOS packaging requires macOS (lipo, codesign, ditto)." >&2
-    exit 1
-fi
 
 parse_args "$@"
 build_universal_binary
-
 
 
 

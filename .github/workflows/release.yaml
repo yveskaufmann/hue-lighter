@@ -78,10 +78,17 @@ jobs:
     name: Build macOS
     needs: version
     if: needs.version.outputs.version != ''
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends llvm libxml2-utils zip
+          RCODESIGN_VERSION="0.29.0"
+          curl -fsSL "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F${RCODESIGN_VERSION}/apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+             | tar -xz --strip-components=1 -C /usr/local/bin --wildcards '*/rcodesign'
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
